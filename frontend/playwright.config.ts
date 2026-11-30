@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const slowMo = Number(process.env.SLOWMO ?? 0)
+const recordVideo = process.env.PW_VIDEO === '1'
+const isFullHD = process.env.PW_FULLHD === '1'
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -11,6 +15,17 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5173',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    viewport: isFullHD ? { width: 1920, height: 1080 } : undefined,
+    launchOptions: {
+      slowMo,
+      args: isFullHD ? ['--start-maximized'] : [],
+    },
+    video: recordVideo
+      ? {
+          mode: 'on',
+          size: isFullHD ? { width: 1920, height: 1080 } : { width: 1280, height: 720 },
+        }
+      : 'off',
   },
   projects: [
     {

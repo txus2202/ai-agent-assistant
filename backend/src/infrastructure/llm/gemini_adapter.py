@@ -131,8 +131,8 @@ class GeminiAdapter(UsageTrackingMixin, ILLMProvider):
 
     @staticmethod
     def _supports_generation(model: Any) -> bool:
-        methods = getattr(model, "supported_generation_methods", [])
-        actions = getattr(model, "supported_actions", [])
+        methods = getattr(model, "supported_generation_methods", None) or ()
+        actions = getattr(model, "supported_actions", None) or ()
         return (
             "generateContent" in methods
             or "generateContent" in actions

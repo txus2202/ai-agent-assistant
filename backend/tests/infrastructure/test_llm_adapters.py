@@ -262,6 +262,41 @@ class TestGeminiAdapter:
         assert result[0]["id"] == "gemini-1.5-flash"
         self._mock_genai.Client.return_value.models.count_tokens.assert_not_called()
 
+    def test_list_models_handles_none_supported_actions_and_methods(self):
+        from types import SimpleNamespace
+        from src.infrastructure.llm.gemini_adapter import GeminiAdapter
+
+        m_actions_only = SimpleNamespace(
+            name="models/gemini-2.5-pro",
+            display_name="Gemini 2.5 Pro",
+            supported_generation_methods=None,
+            supported_actions=["generateContent"],
+        )
+        m_both_none = SimpleNamespace(
+            name="models/gemini-3.6-flash",
+            display_name="Gemini 3.6 Flash",
+            supported_generation_methods=None,
+            supported_actions=None,
+        )
+        m_embed_none_actions = SimpleNamespace(
+            name="models/text-embedding-004",
+            display_name="Embedding 004",
+            supported_generation_methods=["embedContent"],
+            supported_actions=None,
+        )
+
+        self._mock_genai.Client.return_value.models.list.return_value = [
+            m_actions_only,
+            m_both_none,
+            m_embed_none_actions,
+        ]
+
+        adapter = GeminiAdapter(api_key="test-key")
+        result = adapter.list_models(probe=False)
+
+        ids = [m["id"] for m in result]
+        assert ids == ["gemini-2.5-pro", "gemini-3.6-flash"]
+
 
 
 

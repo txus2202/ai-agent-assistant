@@ -42,9 +42,14 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("GOOGLE_CLOUD_LOCATION", "VERTEX_LOCATION"),
     )
 
-    # Runtime defaults (Can be overridden by DEFAULT_PROVIDER, DEFAULT_MODEL)
+    # Runtime defaults (Can be overridden by DEFAULT_PROVIDER, DEFAULT_MODEL, LLM_MAX_TOKENS)
     default_provider: str = "gemini"
     default_model: str = "gemini-3.6-flash"
+    llm_max_tokens: int = Field(
+        default=16384,
+        ge=1,
+        validation_alias=AliasChoices("LLM_MAX_TOKENS", "ANTHROPIC_MAX_TOKENS"),
+    )
 
     # RAG (Can be overridden by RAG_TOP_K and RAG_MIN_SCORE)
     rag_top_k: int = 5

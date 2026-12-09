@@ -10,6 +10,7 @@ API key resolution order:
 """
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -22,7 +23,9 @@ from src.infrastructure.llm.usage_tracking import UsageTrackingMixin, build_usag
 if TYPE_CHECKING:
     from anthropic.types import Base64ImageSourceParam, ImageBlockParam, MessageParam, TextBlockParam
 
-_DEFAULT_MAX_TOKENS = 4096
+logger = logging.getLogger(__name__)
+
+_DEFAULT_MAX_TOKENS = 16384
 _DEFAULT_IMAGE_MIME_TYPE: Literal["image/jpeg"] = "image/jpeg"
 _SUPPORTED_IMAGE_MIME_TYPES: dict[
     str,
@@ -36,10 +39,25 @@ _SUPPORTED_IMAGE_MIME_TYPES: dict[
 }
 
 
+def _resolve_max_tokens(max_tokens: int | None = None) -> int:
+    """Resolve output token limit: explicit arg > LLM_MAX_TOKENS > ANTHROPIC_MAX_TOKENS > default."""
+    if max_tokens is not None and max_tokens > 0:
+        return int(max_tokens)
+    raw = (os.getenv("LLM_MAX_TOKENS") or os.getenv("ANTHROPIC_MAX_TOKENS") or "").strip()
+    if raw:
+        try:
+            parsed = int(raw)
+            if parsed > 0:
+                return parsed
+        except ValueError:
+            logger.warning("Invalid LLM_MAX_TOKENS/ANTHROPIC_MAX_TOKENS value '%s'; using %d", raw, _DEFAULT_MAX_TOKENS)
+    return _DEFAULT_MAX_TOKENS
+
+
 class AnthropicAdapter(UsageTrackingMixin, ILLMProvider):
     """ILLMProvider backed by anthropic (Claude models)."""
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(self, api_key: str | None = None, max_tokens: int | None = None) -> None:
         try:
             import anthropic as _anthropic  # noqa: PLC0415
         except ImportError as exc:
@@ -54,15 +72,22 @@ class AnthropicAdapter(UsageTrackingMixin, ILLMProvider):
                 "Set it in your .env file or pass api_key= explicitly."
             )
 
+        self._max_tokens = _resolve_max_tokens(max_tokens)
         self._client = _anthropic.Anthropic(api_key=key)
 
     def complete_with_usage(self, prompt: str, model_name: str) -> LLMCompletion:
         try:
             message = self._client.messages.create(
                 model=model_name,
-                max_tokens=_DEFAULT_MAX_TOKENS,
+                max_tokens=self._max_tokens,
                 messages=[{"role": "user", "content": prompt}],
             )
+            if getattr(message, "stop_reason", None) == "max_tokens":
+                logger.warning(
+                    "Anthropic completion for model '%s' was truncated at max_tokens=%d",
+                    model_name,
+                    self._max_tokens,
+                )
             usage: dict[str, int] = {}
             msg_usage = getattr(message, "usage", None)
             if msg_usage:
@@ -111,7 +136,7 @@ class AnthropicAdapter(UsageTrackingMixin, ILLMProvider):
             }
             message = self._client.messages.create(
                 model=model_name,
-                max_tokens=_DEFAULT_MAX_TOKENS,
+                max_tokens=self._max_tokens,
                 messages=[user_message],
             )
             return self._extract_text(message)
@@ -122,13 +147,19 @@ class AnthropicAdapter(UsageTrackingMixin, ILLMProvider):
         try:
             with self._client.messages.stream(
                 model=model_name,
-                max_tokens=_DEFAULT_MAX_TOKENS,
+                max_tokens=self._max_tokens,
                 messages=[{"role": "user", "content": prompt}],
             ) as stream:
                 for text in stream.text_stream:
                     if text:
                         yield text
                 final_msg = stream.get_final_message() if hasattr(stream, "get_final_message") else None
+                if final_msg is not None and getattr(final_msg, "stop_reason", None) == "max_tokens":
+                    logger.warning(
+                        "Anthropic stream for model '%s' was truncated at max_tokens=%d",
+                        model_name,
+                        self._max_tokens,
+                    )
                 usage_obj = getattr(final_msg, "usage", None) if final_msg is not None else None
                 if usage_obj:
                     self._set_scoped_usage(

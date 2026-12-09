@@ -90,7 +90,7 @@ def test_create_llm_adapter_uses_injected_credentials(monkeypatch):
     assert calls == [
         ("gemini", {"api_key": "gem-injected", "project": "proj-123", "location": "us-central1"}),
         ("openai", {"api_key": "oai-injected"}),
-        ("anthropic", {"api_key": "ant-injected"}),
+        ("anthropic", {"api_key": "ant-injected", "max_tokens": 16384}),
         ("local", {"base_url": "http://localhost:11434", "api_key": "ollama-secret"}),
     ]
 

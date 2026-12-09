@@ -68,6 +68,7 @@ services:
       - LOCAL_LLM_API_KEY=${LOCAL_LLM_API_KEY:-}
       - DEFAULT_PROVIDER=${DEFAULT_PROVIDER:-gemini}
       - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-3.6-flash}
+      - LLM_MAX_TOKENS=${LLM_MAX_TOKENS:-16384}
       - IMAGE_GENERATION_PROVIDER=${IMAGE_GENERATION_PROVIDER:-}
       - CORS_ORIGINS=${CORS_ORIGINS:-["http://localhost:5173","http://localhost:4173"]}
       - LANGFUSE_HOST=http://langfuse-web:3000

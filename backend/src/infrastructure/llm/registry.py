@@ -11,7 +11,11 @@ import os
 from dataclasses import dataclass
 
 from src.domain.ports.llm_provider import ILLMProvider
-from src.infrastructure.llm.anthropic_adapter import AnthropicAdapter
+from src.infrastructure.llm.anthropic_adapter import (
+    _DEFAULT_MAX_TOKENS as _DEFAULT_LLM_MAX_TOKENS,
+    AnthropicAdapter,
+    _resolve_max_tokens,
+)
 from src.infrastructure.llm.gemini_adapter import GeminiAdapter
 from src.infrastructure.llm.local_llm_adapter import LocalLLMAdapter
 from src.infrastructure.llm.openai_adapter import OpenAIAdapter
@@ -30,6 +34,7 @@ class LLMProviderConfig:
     google_cloud_location: str = "europe-west1"
     local_llm_base_url: str = ""
     local_llm_api_key: str = ""
+    llm_max_tokens: int = _DEFAULT_LLM_MAX_TOKENS
 
     @classmethod
     def from_env(cls) -> LLMProviderConfig:
@@ -46,6 +51,7 @@ class LLMProviderConfig:
             ),
             local_llm_base_url=os.getenv("LOCAL_LLM_BASE_URL") or os.getenv("OLLAMA_BASE_URL") or "",
             local_llm_api_key=os.getenv("LOCAL_LLM_API_KEY") or "",
+            llm_max_tokens=_resolve_max_tokens(),
         )
 
 
@@ -103,7 +109,7 @@ def create_llm_adapter(name: str, config: LLMProviderConfig | None = None) -> IL
         api_key = cfg.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY", "")
         if not api_key:
             raise ValueError("ANTHROPIC_API_KEY is not configured")
-        return AnthropicAdapter(api_key=api_key)
+        return AnthropicAdapter(api_key=api_key, max_tokens=cfg.llm_max_tokens)
 
     if provider_name == "local":
         base_url = (

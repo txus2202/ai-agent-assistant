@@ -48,6 +48,7 @@ def build_llm_provider_config(settings: Settings | None = None) -> LLMProviderCo
         google_cloud_location=cfg.google_cloud_location,
         local_llm_base_url=cfg.local_llm_base_url,
         local_llm_api_key=cfg.local_llm_api_key,
+        llm_max_tokens=cfg.llm_max_tokens,
     )
 
 

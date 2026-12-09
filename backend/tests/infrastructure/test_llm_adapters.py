@@ -576,6 +576,30 @@ class TestAnthropicAdapter:
         with pytest.raises(LLMProviderError, match="Anthropic streaming error: stream boom"):
             list(adapter.complete_stream("Say hi", "claude-3-5-sonnet-latest"))
 
+    def test_max_tokens_defaults_to_16384_and_respects_env_and_override(self, monkeypatch):
+        from src.infrastructure.llm.anthropic_adapter import AnthropicAdapter
+
+        monkeypatch.delenv("LLM_MAX_TOKENS", raising=False)
+        monkeypatch.delenv("ANTHROPIC_MAX_TOKENS", raising=False)
+
+        adapter_default = AnthropicAdapter(api_key="test-key")
+        adapter_default.complete("Hello", "claude-opus-5-5")
+        assert self._mock_anthropic.Anthropic.return_value.messages.create.call_args.kwargs["max_tokens"] == 16384
+
+        monkeypatch.setenv("LLM_MAX_TOKENS", "32768")
+        adapter_env = AnthropicAdapter(api_key="test-key")
+        adapter_env.complete("Hello", "claude-opus-5-5")
+        assert self._mock_anthropic.Anthropic.return_value.messages.create.call_args.kwargs["max_tokens"] == 32768
+
+        adapter_override = AnthropicAdapter(api_key="test-key", max_tokens=8192)
+        adapter_override.complete("Hello", "claude-opus-5-5")
+        assert self._mock_anthropic.Anthropic.return_value.messages.create.call_args.kwargs["max_tokens"] == 8192
+
+        monkeypatch.setenv("LLM_MAX_TOKENS", "not-a-number")
+        adapter_invalid = AnthropicAdapter(api_key="test-key")
+        adapter_invalid.complete("Hello", "claude-opus-5-5")
+        assert self._mock_anthropic.Anthropic.return_value.messages.create.call_args.kwargs["max_tokens"] == 16384
+
     def test_adapters_extract_native_cached_token_counts(self, monkeypatch):
         from src.infrastructure.llm.anthropic_adapter import AnthropicAdapter
         from src.infrastructure.llm.gemini_adapter import GeminiAdapter

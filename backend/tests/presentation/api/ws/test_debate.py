@@ -782,6 +782,133 @@ def test_debate_learning_explicit_target_domain_skips_prompting(ws_client, monke
         assert captured_kwargs.get("target_domain") == "01_enterprise_architecture"
 
 
+def test_debate_learning_question_with_target_domain_uses_conversational_rag(ws_client, monkeypatch):
+    """A normal question sent to the learning agent with target_domain selected must answer via RAG, not ingest."""
+    from src.application.agents.sub_agent_runner import SubAgentResponse, SubAgentRunner
+    from src.application.services.learn_from_source import LearnFromSource
+
+    def fail_if_ingested(**_kwargs):
+        raise AssertionError("LearnFromSource.run must not be called for conversational questions")
+
+    async def fake_subagent_run(*_args, **_kwargs):
+        return SubAgentResponse(
+            role="Metis",
+            content="Según la nota asimilada en learned, el protocolo usa WebSockets persistentes.",
+            context_chunks=[],
+            tokens={"input": 12, "output": 24, "total": 36},
+            latency=0.1,
+            model_name="mock-model",
+        )
+
+    monkeypatch.setattr(LearnFromSource, "run", fail_if_ingested)
+    monkeypatch.setattr(SubAgentRunner, "run", fake_subagent_run)
+
+    with ws_client.websocket_connect("/ws/debate") as websocket:
+        websocket.send_json({
+            "type": "start",
+            "session_id": str(uuid.uuid4()),
+            "target_agent": "learning",
+            "user_request": "¿Qué dice la documentación sobre WebSockets?",
+            "target_domain": "learned",
+        })
+
+        ev_started = websocket.receive_json()
+        assert ev_started["type"] == EventType.AGENT_STARTED.value
+
+        ev_completed = websocket.receive_json()
+        assert ev_completed["type"] == EventType.AGENT_COMPLETED.value
+        assert "WebSockets persistentes" in ev_completed["content"]
+
+        ev_done = websocket.receive_json()
+        assert ev_done["type"] == EventType.DONE.value
+
+
+def test_debate_learning_url_in_directive_uses_url_source_type(ws_client, monkeypatch):
+    """When a user asks to learn a URL in chat text, it must be ingested with SourceType.URL."""
+    from pathlib import Path
+    from src.application.services.ingest_vault import IngestResult
+    from src.application.services.learn_from_source import LearnFromSource, LearnResult, SourceType
+
+    captured = {}
+
+    def fake_learn_run(**kwargs):
+        captured.update(kwargs)
+        return LearnResult(
+            source=kwargs.get("source", ""),
+            generated_file=Path("/vault/learned/2026-12-09_guide.md"),
+            ingest_result=IngestResult(files_processed=1, chunks_upserted=3),
+            errors=[],
+        )
+
+    monkeypatch.setattr(LearnFromSource, "run", fake_learn_run)
+
+    with ws_client.websocket_connect("/ws/debate") as websocket:
+        websocket.send_json({
+            "type": "start",
+            "session_id": str(uuid.uuid4()),
+            "target_agent": "learning",
+            "user_request": "Aprende sobre https://docs.example.com/guide #arquitectura",
+            "target_domain": "learned",
+        })
+
+        ev_started = websocket.receive_json()
+        assert ev_started["type"] == EventType.AGENT_STARTED.value
+
+        ev_completed = websocket.receive_json()
+        assert ev_completed["type"] == EventType.AGENT_COMPLETED.value
+        assert "2026-12-09_guide.md" in ev_completed["content"]
+        assert "https://docs.example.com/guide" in ev_completed["content"]
+
+        ev_done = websocket.receive_json()
+        assert ev_done["type"] == EventType.DONE.value
+
+    assert captured["source_type"] == SourceType.URL
+    assert captured["source"] == "https://docs.example.com/guide"
+    assert captured["tags"] == ["arquitectura"]
+    assert captured["target_domain"] == "learned"
+
+
+def test_debate_learning_bare_url_triggers_url_ingestion(ws_client, monkeypatch):
+    """Pasting a bare URL directly to the learning agent ingests it via SourceType.URL."""
+    from pathlib import Path
+    from src.application.services.ingest_vault import IngestResult
+    from src.application.services.learn_from_source import LearnFromSource, LearnResult, SourceType
+
+    captured = {}
+
+    def fake_learn_run(**kwargs):
+        captured.update(kwargs)
+        return LearnResult(
+            source=kwargs.get("source", ""),
+            generated_file=Path("/vault/learned/2026-12-09_article.md"),
+            ingest_result=IngestResult(files_processed=1, chunks_upserted=2),
+            errors=[],
+        )
+
+    monkeypatch.setattr(LearnFromSource, "run", fake_learn_run)
+
+    with ws_client.websocket_connect("/ws/debate") as websocket:
+        websocket.send_json({
+            "type": "start",
+            "session_id": str(uuid.uuid4()),
+            "target_agent": "learning",
+            "user_request": "https://blog.example.com/article",
+            "target_domain": "learned",
+        })
+
+        ev_started = websocket.receive_json()
+        assert ev_started["type"] == EventType.AGENT_STARTED.value
+
+        ev_completed = websocket.receive_json()
+        assert ev_completed["type"] == EventType.AGENT_COMPLETED.value
+
+        ev_done = websocket.receive_json()
+        assert ev_done["type"] == EventType.DONE.value
+
+    assert captured["source_type"] == SourceType.URL
+    assert captured["source"] == "https://blog.example.com/article"
+
+
 @pytest.mark.parametrize(
     "malicious_path",
     [

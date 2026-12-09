@@ -26,9 +26,11 @@ from src.presentation.api.ws.learning_command_parser import (
     detect_source_type,
     extract_domain,
     extract_tags,
+    extract_urls,
     find_pending_learning_in_events,
     is_http_url,
     resolve_pending_tags,
+    starts_with_http_url,
 )
 
 logger = logging.getLogger(__name__)
@@ -171,6 +173,12 @@ class DebateLearningCoordinator:
                 for path in attachments
             ]
         if text_to_learn:
+            extracted_urls = extract_urls(text_to_learn)
+            if extracted_urls:
+                return [
+                    await self._learn_single_attachment(url, tags, tag_suffix, llm_prov, mod_name, target_domain=target_domain)
+                    for url in extracted_urls
+                ]
             return [await self._learn_single_text(text_to_learn, tags, tag_suffix, llm_prov, mod_name, target_domain=target_domain)]
         return []
 
@@ -267,12 +275,13 @@ class DebateLearningCoordinator:
         target_domain: str | None = None,
     ) -> None:
         directive_match = LEARN_DIRECTIVE_REGEX.match(user_request.strip()) if user_request else None
+        bare_url = starts_with_http_url(user_request) if user_request else False
         events = self._get_debate_events()
         pending_learning = find_pending_learning_in_events(events) if (not directive_match and events) else None
 
         if pending_learning:
             await self.handle_pending_learning(target_profile, user_request, pending_learning)
-        elif attachments or directive_match or target_domain:
+        elif attachments or directive_match or bare_url:
             await self.handle_learning(target_profile, user_request, attachments, directive_match, target_domain=target_domain)
         else:
             await self._fallback_sub_agent(target_agent, user_request, chat_history)

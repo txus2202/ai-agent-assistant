@@ -13,9 +13,11 @@ from src.domain.ports.observability_service import SpanContext, TraceContext
 from src.infrastructure.config.yaml_agent_catalog import InMemoryAgentCatalogRepository
 from src.presentation.api.ws.debate_observability_tracker import DebateObservabilityTracker
 from src.presentation.api.ws.learning_command_parser import (
+    LEARN_DIRECTIVE_REGEX,
     detect_source_type,
     extract_domain,
     extract_tags,
+    extract_urls,
     find_pending_learning_in_events,
     is_skip_tags_response,
     parse_pending_learning_payload,
@@ -49,6 +51,23 @@ def test_validate_attachments_preserves_urls_and_resolves_paths():
         lambda item, uid: Path(f"/safe/{uid}/{item}.pdf"),
     )
     assert resolved == ["https://example.com/a.pdf", "/safe/usr-1/att-1.pdf"]
+
+
+def test_extract_urls_and_learning_directive_matching():
+    urls = extract_urls(
+        "Aprende sobre https://docs.example.com/guide/intro. y también (https://blog.example.com/post?a=1&b=2), "
+        "repetida https://docs.example.com/guide/intro"
+    )
+    assert urls == [
+        "https://docs.example.com/guide/intro",
+        "https://blog.example.com/post?a=1&b=2",
+    ]
+    assert extract_urls("sin enlaces aquí") == []
+
+    assert LEARN_DIRECTIVE_REGEX.match("Aprende sobre https://docs.example.com/guide") is not None
+    assert LEARN_DIRECTIVE_REGEX.match("Asimila esta url: https://docs.example.com/guide") is not None
+    assert LEARN_DIRECTIVE_REGEX.match("¿Qué has aprendido sobre Kafka?") is None
+    assert LEARN_DIRECTIVE_REGEX.match("Háblame sobre el artículo que aprendiste") is None
 
 
 def test_observability_tracker_logs_end_trace_failures(caplog):

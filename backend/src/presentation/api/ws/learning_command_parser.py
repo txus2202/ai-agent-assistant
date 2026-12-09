@@ -18,9 +18,11 @@ from src.domain.ports.source_extractor import SourceType
 logger = logging.getLogger(__name__)
 
 LEARN_DIRECTIVE_REGEX = re.compile(
-    r"^(?:/learn|aprende\s+esto|aprende|memoriza|guarda\s+este\s+conocimiento)[:\s]+(.+)",
+    r"^(?:/learn|aprende\s+esto|aprende|asimila|memoriza|guarda\s+este\s+conocimiento)[:\s]+(.+)",
     re.IGNORECASE | re.DOTALL,
 )
+
+URL_REGEX = re.compile(r"https?://[^\s<>\"'()\[\]{}]+", re.IGNORECASE)
 
 BRACKET_TAGS_REGEX = re.compile(
     r"\[(?:tag|etiqueta)s?:\s*([^\s\]][^\]\r\n]*)\]",
@@ -56,6 +58,27 @@ _HTTP_SCHEMES: tuple[str, str] = ("http://", "https://")
 
 def is_http_url(source: str) -> bool:
     return isinstance(source, str) and source.strip().lower().startswith(_HTTP_SCHEMES)
+
+
+def starts_with_http_url(text: str) -> bool:
+    if not isinstance(text, str):
+        return False
+    stripped = text.strip()
+    if not stripped:
+        return False
+    first_token = stripped.split(maxsplit=1)[0]
+    return is_http_url(first_token)
+
+
+def extract_urls(text: str) -> list[str]:
+    if not isinstance(text, str) or not text:
+        return []
+    urls: list[str] = []
+    for raw in URL_REGEX.findall(text):
+        cleaned = raw.rstrip(".,;:!?")
+        if cleaned and cleaned not in urls:
+            urls.append(cleaned)
+    return urls
 
 
 def detect_source_type(source: str) -> SourceType:

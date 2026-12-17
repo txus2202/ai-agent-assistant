@@ -152,8 +152,8 @@ services:
       - scale
       - full
     restart: unless-stopped
-    ports:
-      - "${CHROMA_BIND_IP:-127.0.0.1}:${CHROMA_HOST_PORT:-8001}:8000"
+    # Security hardening (CVE-2026-45829 / CVE-2026-45833): do NOT publish HTTP port 8000 to the host.
+    # atenea-backend reaches chroma-server:8000 exclusively over the isolated internal `data-net` network.
     security_opt:
       - no-new-privileges:true
     networks:

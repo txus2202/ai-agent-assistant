@@ -373,22 +373,27 @@ const restoreDebate = async (debate: DebateSummaryItem) => {
 </script>
 
 <template>
-  <div class="h-screen max-h-screen w-full bg-space-950 text-slate-300 font-sans flex flex-col overflow-hidden">
+  <div class="h-screen h-[100svh] max-h-[100dvh] w-full bg-space-950 text-slate-300 font-sans flex flex-col overflow-hidden">
     <!-- Header -->
-    <header class="p-4 sm:p-5 border-b border-space-800/80 bg-space-900/90 backdrop-blur-md shrink-0 z-20">
+    <header
+      data-test="history-header"
+      class="px-4 pb-4 sm:px-5 sm:pb-5 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+0.625rem))] sm:pt-[max(1.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-[max(1.25rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.25rem,env(safe-area-inset-right,0px))] border-b border-space-800/80 bg-space-900/90 backdrop-blur-md shrink-0 z-20"
+    >
       <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <!-- Back and Title -->
-        <div class="flex items-center space-x-3 sm:space-x-4">
-          <button 
+        <div class="flex items-center space-x-3 sm:space-x-4 min-w-0">
+          <button
+            type="button"
             @click="router.push('/')"
             data-test="history-back-btn"
-            class="p-2 sm:p-2.5 bg-space-850 hover:bg-space-800 border border-space-700/60 hover:border-cyan-500/40 rounded-xl transition-all text-slate-400 hover:text-cyan-300 shadow-sm shrink-0 cursor-pointer"
+            aria-label="Volver al chat"
+            class="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-2 sm:p-2.5 inline-flex items-center justify-center bg-space-850 hover:bg-space-800 border border-space-700/60 hover:border-cyan-500/40 rounded-xl transition-all text-slate-400 hover:text-cyan-300 shadow-sm shrink-0 cursor-pointer"
             title="Volver al chat"
           >
-            <ArrowLeft class="w-4 h-4 sm:w-5 sm:h-5" />
+            <ArrowLeft aria-hidden="true" class="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
-          <div>
-            <h1 class="text-lg sm:text-xl font-mono font-bold tracking-wider text-white flex items-center gap-2">
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-mono font-bold tracking-wider text-white flex items-center gap-2 [text-wrap:balance]">
               HISTORIAL DE CONVERSACIONES
             </h1>
             <p class="text-[11px] font-mono text-cyan-400 tracking-[0.15em] uppercase mt-0.5">
@@ -416,7 +421,7 @@ const restoreDebate = async (debate: DebateSummaryItem) => {
     </header>
 
     <!-- Fixed Search & Filter Controls Bar -->
-    <div class="shrink-0 p-3 sm:p-4 border-b border-space-800/80 bg-space-900/40">
+    <div class="shrink-0 py-3 sm:py-4 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] sm:pl-[max(1rem,env(safe-area-inset-left,0px))] sm:pr-[max(1rem,env(safe-area-inset-right,0px))] border-b border-space-800/80 bg-space-900/40">
       <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <!-- Search Bar -->
         <div class="relative flex-1 min-w-0">
@@ -472,7 +477,10 @@ const restoreDebate = async (debate: DebateSummaryItem) => {
     </div>
 
     <!-- Scrollable Cards Main Container -->
-    <main @scroll="handleScroll" class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8 min-h-0">
+    <main
+      @scroll="handleScroll"
+      class="flex-1 overflow-y-auto custom-scrollbar pt-4 sm:pt-6 lg:pt-8 pb-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] sm:pb-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1.5rem))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-[max(1.5rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.5rem,env(safe-area-inset-right,0px))] lg:pl-[max(2rem,env(safe-area-inset-left,0px))] lg:pr-[max(2rem,env(safe-area-inset-right,0px))] scroll-pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] min-h-0"
+    >
       <div class="max-w-6xl mx-auto space-y-5">
 
         <!-- Loading State -->

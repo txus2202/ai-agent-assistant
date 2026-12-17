@@ -405,7 +405,8 @@ onMounted(() => {
   >
     <!-- Header -->
     <header
-      class="p-4 sm:p-5 border-b border-space-800/80 bg-space-900/90 backdrop-blur-md shrink-0 z-20"
+      data-test="topology-header"
+      class="px-4 pb-4 sm:px-5 sm:pb-5 pt-[max(1rem,calc(env(safe-area-inset-top,0px)+0.625rem))] sm:pt-[max(1.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-[max(1.25rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.25rem,env(safe-area-inset-right,0px))] border-b border-space-800/80 bg-space-900/90 backdrop-blur-md shrink-0 z-20"
     >
       <div
         class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
@@ -415,7 +416,7 @@ onMounted(() => {
             type="button"
             @click="router.push('/')"
             data-test="topology-back-btn"
-            class="topology-icon-btn p-2 sm:p-2.5 bg-space-850 hover:bg-space-800 border border-space-700/60 hover:border-cyan-500/40 rounded-xl transition-all text-slate-400 hover:text-cyan-300 shadow-sm shrink-0 cursor-pointer"
+            class="topology-icon-btn p-2 sm:p-2.5 inline-flex items-center justify-center bg-space-850 hover:bg-space-800 border border-space-700/60 hover:border-cyan-500/40 rounded-xl transition-all text-slate-400 hover:text-cyan-300 shadow-sm shrink-0 cursor-pointer"
             title="Volver al chat"
             aria-label="Volver al chat"
           >
@@ -458,7 +459,7 @@ onMounted(() => {
     </header>
 
     <!-- Main Scrollable Form Content -->
-    <main class="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
+    <main class="flex-1 overflow-y-auto pt-6 pb-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-[max(1.5rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.5rem,env(safe-area-inset-right,0px))] scroll-pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
       <div class="max-w-6xl mx-auto">
         <div
           v-if="isLoading"

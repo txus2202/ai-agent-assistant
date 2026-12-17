@@ -236,6 +236,13 @@ describe('TopologyView.vue', () => {
     const wrapper = mount(TopologyView)
     await flushPromises()
 
+    const header = wrapper.find('[data-test="topology-header"]')
+    expect(header.exists()).toBe(true)
+    expect(header.attributes('class')).toContain('safe-area-inset-top')
+
+    const mainEl = wrapper.find('main')
+    expect(mainEl.attributes('class')).toContain('safe-area-inset-bottom')
+
     await wrapper.find('[data-test="topology-back-btn"]').trigger('click')
     expect(pushMock).toHaveBeenCalledWith('/')
   })

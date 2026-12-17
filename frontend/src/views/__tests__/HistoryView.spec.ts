@@ -308,4 +308,28 @@ describe('HistoryView.vue', () => {
     expect(store.messages.some(m => m.content.includes('Propuesta detallada completa'))).toBe(true)
     expect(pushSpy).toHaveBeenCalledWith('/')
   })
+
+  it('applies iOS PWA safe-area insets on header and main container and keeps back button accessible', async () => {
+    vi.spyOn(historyService, 'listDebates').mockResolvedValue([])
+    const wrapper = mount(HistoryView, {
+      global: { plugins: [router, createPinia()] }
+    })
+    await flushPromises()
+
+    const header = wrapper.find('[data-test="history-header"]')
+    expect(header.exists()).toBe(true)
+    expect(header.attributes('class')).toContain('safe-area-inset-top')
+
+    const mainEl = wrapper.find('main')
+    expect(mainEl.attributes('class')).toContain('safe-area-inset-bottom')
+
+    const backBtn = wrapper.find('[data-test="history-back-btn"]')
+    expect(backBtn.attributes('type')).toBe('button')
+    expect(backBtn.attributes('aria-label')).toBe('Volver al chat')
+    expect(backBtn.attributes('class')).toContain('min-h-11')
+
+    const pushSpy = vi.spyOn(router, 'push')
+    await backBtn.trigger('click')
+    expect(pushSpy).toHaveBeenCalledWith('/')
+  })
 })

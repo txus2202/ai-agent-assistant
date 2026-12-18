@@ -1220,6 +1220,52 @@ def test_debate_ws_uses_per_user_custom_topology_and_review_rounds(monkeypatch, 
     assert "Hefesto" not in captured_calls[1]["topology"].proposers
 
 
+def test_websocket_emits_keepalive_heartbeats_during_slow_debate_and_hitl(ws_client, monkeypatch):
+    import asyncio
+    from src.presentation.api.ws import debate
+
+    monkeypatch.setattr(debate, "_WS_HEARTBEAT_INTERVAL_SECONDS", 0.02)
+
+    async def _slow_generator(*args, **kwargs):
+        hitl_cb = kwargs["hitl_callback"]
+        await asyncio.sleep(0.05)
+        hitl_event = debate.SupervisorEvent(
+            type=EventType.HITL_REQUIRED,
+            role="Ícaro",
+            content="Propuesta combinada",
+            metadata={"checkpoint": "after_Ícaro", "agent": "Ícaro"},
+        )
+        yield hitl_event
+        await hitl_cb(hitl_event)
+        yield debate.SupervisorEvent(
+            type=EventType.DONE,
+            role="Atenea",
+            content="Dictamen consolidado",
+        )
+
+    monkeypatch.setattr(debate.SupervisorAgent, "run", _slow_generator)
+
+    with ws_client.websocket_connect("/ws/debate") as websocket:
+        websocket.send_json({"type": "start", "user_request": "Diseña arquitectura"})
+
+        received_before_hitl = []
+        while True:
+            msg = websocket.receive_json()
+            received_before_hitl.append(msg)
+            if msg["type"] == EventType.HITL_REQUIRED.value:
+                break
+
+        assert any(m["type"] == "heartbeat" for m in received_before_hitl)
+        websocket.send_json({"type": "hitl_response", "decision": "approve"})
+
+        while True:
+            msg = websocket.receive_json()
+            if msg["type"] == EventType.DONE.value:
+                assert msg["content"] == "Dictamen consolidado"
+                break
+
+
+
 
 
 

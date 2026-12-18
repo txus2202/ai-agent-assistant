@@ -1717,6 +1717,118 @@ class TestSupervisorAgentFaultTolerance:
         fresh_completed = [e for e in fresh_events if e.type == EventType.AGENT_COMPLETED]
         assert sum(int(e.metadata.get("cached_tokens", "0")) for e in fresh_completed) > 0
 
+    @pytest.mark.anyio
+    async def test_multiple_reviewers_execute_in_parallel_per_round_and_emit_hitl_cleanly(
+        self, monkeypatch, generic_catalog
+    ):
+        """
+        When multiple reviewers (e.g. Sphinx + Hefesto) are configured in Phase 2:
+        1. All reviewers execute concurrently in parallel within each review round.
+        2. Proposers refine once per round receiving all reviewers' critiques combined.
+        3. Proposers emit MESSAGE events only on the final review round, immediately followed by HITL_REQUIRED.
+        """
+        import asyncio
+        import src.application.agents.supervisor_agent as _mod
+        from src.application.agents.sub_agent_runner import SubAgentResponse
+        from src.application.agents.supervisor_agent import SupervisorAgent
+        from src.domain.agents.debate_topology import DebateTopology
+
+        monkeypatch.setattr(
+            _mod,
+            "classify_intent",
+            lambda *args, **kwargs: _mod.TriageDecision(mode="adaptive_debate"),
+        )
+
+        active_reviewers = 0
+        max_concurrent_reviewers = 0
+        proposer_prompts: dict[str, list[str]] = {"PropOne": [], "PropTwo": []}
+        call_counts: dict[str, int] = {}
+
+        async def _parallel_capturing_runner(role, user_request, *args, **kwargs):
+            nonlocal active_reviewers, max_concurrent_reviewers
+            key = role.value if hasattr(role, "value") else str(role)
+            call_counts[key] = call_counts.get(key, 0) + 1
+
+            if key in ("Auditor", "ImplTwo"):
+                active_reviewers += 1
+                max_concurrent_reviewers = max(max_concurrent_reviewers, active_reviewers)
+                await asyncio.sleep(0.03)
+                active_reviewers -= 1
+                return SubAgentResponse(
+                    role=role,
+                    content=f"Critique from {key}",
+                    context_chunks=[],
+                )
+
+            if key in proposer_prompts:
+                proposer_prompts[key].append(user_request)
+            return SubAgentResponse(
+                role=role,
+                content=f"Proposal #{call_counts[key]} from {key}",
+                context_chunks=[],
+            )
+
+        monkeypatch.setattr(_mod.SubAgentRunner, "run", _parallel_capturing_runner)
+
+        multi_reviewer_topology = DebateTopology(
+            supervisor="Coordinator",
+            interpreters=("Interpreter",),
+            proposers=("PropOne", "PropTwo"),
+            reviewers=("Auditor", "ImplTwo"),
+            evaluators=("Auditor",),
+            implementers=("ImplOne",),
+            review_rounds=1,
+        )
+
+        events = await _collect(
+            SupervisorAgent.run(
+                user_request="Diseña una arquitectura resiliente",
+                document_store=InMemoryDocumentStore(),
+                agent_config_repo=FakeAgentConfigRepo(),
+                llm_factory=lambda _: FakeLLM(),
+                hitl_callback=_approve_always,
+                review_rounds=1,
+                topology=multi_reviewer_topology,
+                agent_catalog=generic_catalog,
+            )
+        )
+
+        # Both reviewers ran concurrently in Phase 2
+        assert max_concurrent_reviewers == 2
+        # Proposers ran only twice each (1 initial draft + 1 combined refinement, NOT 3 times)
+        assert call_counts["PropOne"] == 2
+        assert call_counts["PropTwo"] == 2
+        # Second proposer call received BOTH reviewers' critiques together
+        assert "Crítica y objeciones técnicas de Auditor" in proposer_prompts["PropOne"][1]
+        assert "Crítica y objeciones técnicas de ImplTwo" in proposer_prompts["PropOne"][1]
+        assert "Critique from Auditor" in proposer_prompts["PropOne"][1]
+        assert "Critique from ImplTwo" in proposer_prompts["PropOne"][1]
+
+        # Inspect Phase 2 event stream between HITL 1 and HITL 2
+        hitl_indices = [i for i, e in enumerate(events) if e.type == EventType.HITL_REQUIRED]
+        assert len(hitl_indices) == 3
+        h1, h2, _ = hitl_indices
+        phase2_events = events[h1 + 1 : h2]
+
+        # Reviewers emitted AGENT_STARTED together before either AGENT_COMPLETED
+        rev_event_pairs = [
+            (e.type, e.role)
+            for e in phase2_events
+            if e.role in ("Auditor", "ImplTwo")
+            and e.type in (EventType.AGENT_STARTED, EventType.AGENT_COMPLETED)
+        ]
+        assert rev_event_pairs[:2] == [
+            (EventType.AGENT_STARTED, "Auditor"),
+            (EventType.AGENT_STARTED, "ImplTwo"),
+        ]
+
+        # Proposers emitted exactly 1 MESSAGE each in Phase 2, right before HITL 2
+        phase2_msgs = [e for e in phase2_events if e.type == EventType.MESSAGE]
+        assert [m.role for m in phase2_msgs] == ["PropOne", "PropTwo"]
+        assert events[h2].type == EventType.HITL_REQUIRED
+        assert events[h2].metadata.get("checkpoint") == "after_PropOne"
+
+
 
 
 

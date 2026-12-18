@@ -73,7 +73,7 @@ describe('useDebateStream', () => {
       resetWakeWordSession: vi.fn(),
     })
 
-    return { stream, isConnected, isDebating, isHitlRequired, currentSessionId, messages }
+    return { stream, isConnected, isDebating, isHitlRequired, currentSessionId, messages, rawEvents }
   }
 
   beforeEach(() => {
@@ -155,6 +155,29 @@ describe('useDebateStream', () => {
     ctx.stream.cancelDebate()
     expect(ctx.isDebating.value).toBe(false)
     expect(ctx.messages.value.at(-1)?.content).toContain('Deliberación cancelada')
+  })
+
+  it('ignores WebSocket heartbeat frames without polluting rawEvents or resetting active HITL', () => {
+    const ctx = buildStream()
+    ctx.stream.connect()
+    sockets[0]?.onopen?.()
+
+    sockets[0]?.onmessage?.({
+      data: JSON.stringify({
+        type: 'hitl_required',
+        role: 'Ícaro',
+        content: 'Propuesta refinada',
+        metadata: { checkpoint: 'after_Ícaro', agent: 'Ícaro' },
+      }),
+    })
+    expect(ctx.isHitlRequired.value).toBe(true)
+    const eventCountAfterHitl = ctx.rawEvents.value.length
+
+    sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'heartbeat' }) })
+    sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'ping' }) })
+
+    expect(ctx.isHitlRequired.value).toBe(true)
+    expect(ctx.rawEvents.value).toHaveLength(eventCountAfterHitl)
   })
 })
 

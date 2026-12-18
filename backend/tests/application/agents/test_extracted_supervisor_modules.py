@@ -140,3 +140,31 @@ async def test_consolidation_service_builds_done_event():
     assert ev.role == "Coord"
     assert ev.content == "Dictamen final"
 
+
+@pytest.mark.anyio
+async def test_consolidation_deduplicates_aliased_outputs_and_handles_empty_topology_slots():
+    state = DebateState()
+    # Simulate dual (profile_id, display_name) storage from _record_agent_response_metadata
+    state.agent_outputs["spec_a"] = "Salida compartida unica"
+    state.agent_outputs["SpecA"] = "Salida compartida unica"
+    sparse_topology = DebateTopology(
+        supervisor="Coord",
+        interpreters=("Interp",),
+        proposers=(),
+        reviewers=(),
+        evaluators=(),
+        implementers=(),
+    )
+    captured_prompts: list[str] = []
+    llm = MagicMock()
+    llm.complete.side_effect = lambda prompt, _m: (captured_prompts.append(prompt) or "Sintesis")
+
+    ev = await run_consolidation(state, llm, "m", supervisor_name="Coord", topology=sparse_topology)
+    assert ev.type == EventType.DONE
+    assert len(captured_prompts) == 1
+    prompt = captured_prompts[0]
+    assert prompt.count("Salida compartida unica") == 1
+    assert "### SpecA" in prompt
+    assert "(N/A)" in prompt
+
+

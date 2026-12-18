@@ -85,6 +85,9 @@ export function useDebateStream(deps: UseDebateStreamDeps) {
       onMessage: (rawData) => {
         try {
           const data = JSON.parse(rawData) as SupervisorEvent
+          if (data.type === 'heartbeat' || data.type === 'ping') {
+            return
+          }
           if (!data.timestamp) {
             data.timestamp = new Date().toISOString()
           }

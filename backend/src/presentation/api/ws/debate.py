@@ -8,6 +8,7 @@ DebateLearningCoordinator, and DebateObservabilityTracker.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import uuid
@@ -54,6 +55,7 @@ from src.presentation.api.ws.serializers import dict_to_hitl_response, event_to_
 
 router = APIRouter(tags=["debate"])
 logger = logging.getLogger(__name__)
+_WS_HEARTBEAT_INTERVAL_SECONDS: float = 20.0
 
 
 class DebateCancelledError(Exception):
@@ -91,6 +93,8 @@ class DebateWebSocketHandler:
         app_state = getattr(getattr(websocket, "app", None), "state", None)
         self.settings = getattr(app_state, "settings", None) or get_settings()
         self._cancel_event = asyncio.Event()
+        self._send_lock = asyncio.Lock()
+        self.heartbeat_interval_seconds: float = _WS_HEARTBEAT_INTERVAL_SECONDS
         self.agent_catalog = agent_catalog or get_agent_catalog(websocket, self.settings)
         self.topology_provider = topology_provider or get_topology_provider(websocket, self.settings)
         self.image_generator = image_generator or get_image_generator(websocket, self.settings)
@@ -190,9 +194,24 @@ class DebateWebSocketHandler:
             if "metadata" not in event_dict or not isinstance(event_dict["metadata"], dict):
                 event_dict["metadata"] = {}
             event_dict["metadata"]["trace_id"] = self.obs_tracker.current_trace.trace_id
-        await self.websocket.send_json(event_dict)
+        async with self._send_lock:
+            await self.websocket.send_json(event_dict)
         if event.type != EventType.STREAM_CHUNK:
             await asyncio.to_thread(self._record_event_sync, event_dict, event)
+
+    async def _heartbeat_loop(self) -> None:
+        """Emit periodic lightweight heartbeat frames so reverse proxies do not drop idle connections."""
+        try:
+            while not self._cancel_event.is_set():
+                await asyncio.sleep(self.heartbeat_interval_seconds)
+                if self._cancel_event.is_set():
+                    break
+                async with self._send_lock:
+                    await self.websocket.send_json({"type": "heartbeat"})
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.debug("WebSocket heartbeat loop stopped", exc_info=True)
 
     def _finalize_hitl_response_sync(self, hitl_resp: HITLResponse) -> None:
         self.obs_tracker.score_hitl_decision(hitl_resp)
@@ -263,12 +282,13 @@ class DebateWebSocketHandler:
             logger.info("Debate cancelled cleanly during execution")
             await self.abort_async()
             try:
-                await self.websocket.send_json({
-                    "type": "done",
-                    "role": "supervisor",
-                    "content": "Debate cancelado por el usuario.",
-                    "metadata": {"cancelled": "true", "metrics_reported": "true"},
-                })
+                async with self._send_lock:
+                    await self.websocket.send_json({
+                        "type": "done",
+                        "role": "supervisor",
+                        "content": "Debate cancelado por el usuario.",
+                        "metadata": {"cancelled": "true", "metrics_reported": "true"},
+                    })
             except Exception:
                 logger.debug("Failed to send cancel confirmation over closing websocket", exc_info=True)
         except WebSocketDisconnect:
@@ -559,16 +579,22 @@ class DebateWebSocketHandler:
             attachments=attachments,
         )
 
-        if len(target_agents) > 1:
-            await self._dispatch_multi_agent(target_agents, user_request, chat_history)
-        else:
-            await self._dispatch_target(
-                primary_target,
-                user_request,
-                chat_history,
-                attachments,
-                target_domain=target_domain,
-            )
+        heartbeat_task = asyncio.create_task(self._heartbeat_loop())
+        try:
+            if len(target_agents) > 1:
+                await self._dispatch_multi_agent(target_agents, user_request, chat_history)
+            else:
+                await self._dispatch_target(
+                    primary_target,
+                    user_request,
+                    chat_history,
+                    attachments,
+                    target_domain=target_domain,
+                )
+        finally:
+            heartbeat_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await heartbeat_task
 
     async def process_messages(self) -> None:
         from src.presentation.api.dependencies.auth import authenticate_websocket

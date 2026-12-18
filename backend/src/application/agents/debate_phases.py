@@ -255,40 +255,72 @@ async def run_review_rounds(
     state: DebateState,
     run_role: RoleRunner,
     roles: tuple[str, ...],
-    reviewer_role: str,
+    reviewer_roles: tuple[str, ...] | str,
     review_rounds: int,
     req: str,
 ) -> AsyncGenerator[SupervisorEvent, None]:
-    """Run iterative critique + proposal refinement rounds for a single reviewer."""
-    for round_idx in range(max(0, review_rounds)):
-        yield SupervisorEvent(type=EventType.AGENT_STARTED, role=reviewer_role, content="")
-        prompt = build_reviewer_prompt(reviewer_role, roles, round_idx, state)
-        _, reviewer_critique, rev_error = await execute_role_safely(reviewer_role, prompt, run_role)
-        if rev_error:
-            yield SupervisorEvent(
-                type=EventType.ERROR,
-                role=reviewer_role,
-                content=f"Error en {reviewer_role}: {rev_error}",
-                metadata={"fatal": "false", "agent": reviewer_role},
-            )
-            reviewer_critique = f"[Crítica no disponible debido a error: {rev_error}]"
-        else:
-            state.add_agent_critique(reviewer_role, reviewer_critique)
-            state.agent_outputs[reviewer_role] = reviewer_critique
-            yield SupervisorEvent(
-                type=EventType.AGENT_COMPLETED,
-                role=reviewer_role,
-                content=reviewer_critique,
-                metadata=state.agent_metadata.get(reviewer_role, {}),
-            )
+    """Run iterative parallel critique + proposal refinement rounds across all configured reviewers."""
+    active_reviewers: tuple[str, ...] = (
+        (reviewer_roles,) if isinstance(reviewer_roles, str) else tuple(reviewer_roles)
+    )
+    total_rounds = max(0, review_rounds)
+    if not active_reviewers or total_rounds <= 0:
+        return
 
-        def _build_refine_prompt(role_name: str, critique: str = reviewer_critique) -> str:
+    for round_idx in range(total_rounds):
+        prompts: dict[str, str] = {}
+        for reviewer_role in active_reviewers:
+            yield SupervisorEvent(type=EventType.AGENT_STARTED, role=reviewer_role, content="")
+            prompts[reviewer_role] = build_reviewer_prompt(reviewer_role, roles, round_idx, state)
+
+        review_results = await asyncio.gather(
+            *(
+                execute_role_safely(rev_role, prompts[rev_role], run_role)
+                for rev_role in active_reviewers
+            )
+        )
+
+        round_critiques: list[tuple[str, str]] = []
+        for reviewer_role, (_, reviewer_critique, rev_error) in zip(active_reviewers, review_results):
+            if rev_error:
+                yield SupervisorEvent(
+                    type=EventType.ERROR,
+                    role=reviewer_role,
+                    content=f"Error en {reviewer_role}: {rev_error}",
+                    metadata={"fatal": "false", "agent": reviewer_role},
+                )
+                round_critiques.append(
+                    (reviewer_role, f"[Crítica no disponible debido a error: {rev_error}]")
+                )
+            else:
+                state.add_agent_critique(reviewer_role, reviewer_critique)
+                state.agent_outputs[reviewer_role] = reviewer_critique
+                yield SupervisorEvent(
+                    type=EventType.AGENT_COMPLETED,
+                    role=reviewer_role,
+                    content=reviewer_critique,
+                    metadata=state.agent_metadata.get(reviewer_role, {}),
+                )
+                round_critiques.append((reviewer_role, reviewer_critique))
+
+        combined_critiques_block = "\n\n".join(
+            f"## Crítica y objeciones técnicas de {rev_name}\n{critique}"
+            for rev_name, critique in round_critiques
+        )
+        reviewers_label = ", ".join(rev_name for rev_name, _ in round_critiques)
+        is_final_round = round_idx == total_rounds - 1
+
+        def _build_refine_prompt(
+            role_name: str,
+            critiques_text: str = combined_critiques_block,
+            rev_names: str = reviewers_label,
+        ) -> str:
             current_proposal = state.agent_outputs.get(role_name, "")
             return (
                 f"{req}\n\n"
                 f"## Tu propuesta previa\n{current_proposal}\n\n"
-                f"## Crítica y objeciones técnicas de {reviewer_role}\n{critique}\n\n"
-                f"Refina y robustece tus propuestas, respondiendo y solventando las observaciones y riesgos identificados por {reviewer_role} (mediante mitigaciones técnicas, aislamiento de fallos o justificación de trade-offs), manteniendo firme tu identidad y enfoque de diseño diferencial sin claudicar en tu visión innovadora o pragmática antes del arbitraje humano."
+                f"{critiques_text}\n\n"
+                f"Refina y robustece tus propuestas, respondiendo y solventando las observaciones y riesgos identificados por {rev_names} (mediante mitigaciones técnicas, aislamiento de fallos o justificación de trade-offs), manteniendo firme tu identidad y enfoque de diseño diferencial sin claudicar en tu visión innovadora o pragmática antes del arbitraje humano."
             )
 
         async for event in run_parallel_roles(
@@ -297,7 +329,7 @@ async def run_review_rounds(
             run_role,
             state,
             error_format="[Fallo al refinar propuesta de {role}: {error}]",
-            emit_message=True,
+            emit_message=is_final_round,
         ):
             yield event
 
@@ -306,12 +338,14 @@ def build_phase_3_prompt(state: DebateState, agent_name: str, refinement: str) -
     """Build evaluation prompt incorporating selected proposals and coherence directives."""
     if state.selected_solutions:
         proposals_text = (
-            "The user has selected the following options to review:\n"
+            "\n\nThe user has selected the following options to review:\n"
             + ", ".join(state.selected_solutions)
             + "\n\nRefer to the proposals above and ONLY critique the selected ones."
         )
+    elif state.hitl2_content.strip():
+        proposals_text = "\n\nReview the following proposals:\n\n" + state.hitl2_content
     else:
-        proposals_text = "Review the following proposals:\n\n" + state.hitl2_content
+        proposals_text = ""
 
     critiques_context = ""
     prior_critiques = state.get_agent_critiques(agent_name)
@@ -326,7 +360,7 @@ def build_phase_3_prompt(state: DebateState, agent_name: str, refinement: str) -
         )
 
     user_refinement_context = f"\n\n## User Refinement\n{refinement}" if refinement else ""
-    return state.formalized + "\n\n" + proposals_text + critiques_context + user_refinement_context
+    return state.formalized + proposals_text + critiques_context + user_refinement_context
 
 
 async def execute_phase_1_interpreters(
@@ -402,9 +436,8 @@ async def _execute_proposer_round(
 
     if not reviewer_roles or review_rounds <= 0:
         return
-    for reviewer_role in reviewer_roles:
-        async for event in run_review_rounds(state, run_role, roles_to_run, reviewer_role, review_rounds, req):
-            yield event
+    async for event in run_review_rounds(state, run_role, roles_to_run, reviewer_roles, review_rounds, req):
+        yield event
 
 
 async def execute_phase_2_proposers(
@@ -479,6 +512,10 @@ async def execute_phase_3_evaluators(
 
         return apply_phase_hitl_decision(state, hitl, _commit, apply_targets_before_early_exit=True)
 
+    def _store_eval_fallback(combined: str) -> None:
+        if not state.hitl2_content.strip() and combined.strip():
+            state.hitl2_content = combined
+
     async for event in run_hitl_phase_loop(
         state,
         evaluator_roles,
@@ -486,6 +523,7 @@ async def execute_phase_3_evaluators(
         _round_stream,
         _on_hitl,
         error_markers=(FAILURE_MARKER,),
+        on_combined_content=_store_eval_fallback,
     ):
         yield event
 
@@ -504,7 +542,7 @@ async def execute_phase_4_implementers(
         if state.final_solutions
         else state.hitl2_content
     )
-    req = state.formalized + "\n\n" + impl_context
+    req = state.formalized + (f"\n\n{impl_context}" if impl_context.strip() else "")
 
     async for event in run_parallel_roles(
         implementer_roles,

@@ -41,6 +41,22 @@ Pasos concretos y numerados para el equipo.
 """
 
 
+def _deduplicate_agent_outputs(agent_outputs: dict[str, str]) -> list[tuple[str, str]]:
+    """Collapse dual (profile_id, display_name) entries sharing identical content, preferring display_name."""
+    by_content: dict[str, str] = {}
+    for role, content in agent_outputs.items():
+        if not content:
+            continue
+        if content in by_content:
+            prev_role = by_content.pop(content)
+            # Prefer human-readable display name over snake_case profile id when aliased
+            preferred = role if ("_" not in role or "_" in prev_role) else prev_role
+            by_content[content] = preferred
+        else:
+            by_content[content] = role
+    return [(role, content) for content, role in by_content.items()]
+
+
 async def run_consolidation(
     state: DebateState,
     default_provider: ILLMProvider,
@@ -50,13 +66,13 @@ async def run_consolidation(
 ) -> SupervisorEvent:
     """Synthesize agent outputs from ``state`` into the final ``DONE`` event."""
     debate_context = "\n\n".join(
-        f"### {role}\n{content}" for role, content in state.agent_outputs.items()
+        f"### {role}\n{content}" for role, content in _deduplicate_agent_outputs(state.agent_outputs)
     )
     consolidation_prompt = CONSOLIDATION_PROMPT.format(
         supervisor_name=supervisor_name,
-        proposers_str=", ".join(topology.proposers),
-        evaluator_name=", ".join(topology.evaluators),
-        implementers_str=", ".join(topology.implementers),
+        proposers_str=", ".join(topology.proposers) or "N/A",
+        evaluator_name=", ".join(topology.evaluators) or "N/A",
+        implementers_str=", ".join(topology.implementers) or "N/A",
         debate_context=debate_context,
     )
 

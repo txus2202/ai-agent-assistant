@@ -11,10 +11,11 @@
 [![Pytest](<https://img.shields.io/badge/Pytest-Backend%20Tests%20(631%2F631)-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white>)](https://pytest.org/)
 [![Docker](https://img.shields.io/badge/Docker-Isolated%20Deployment-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%2F%20Hexagonal-blueviolet?style=for-the-badge)](https://blog.cleancoder.com/)
+[![Presentación TFM](https://img.shields.io/badge/Presentaci%C3%B3n%20TFM-Google%20Slides-FBBC04?style=for-the-badge&logo=googleslides&logoColor=black)](https://docs.google.com/presentation/d/1Wo7JZleObsKSw60qN9GiwBV-6uCQFvEL_ImX-HyFsfw/edit?usp=sharing)
 
 **Motor Meta-Agéntico Declarativo y Asistente Técnico Consultivo de Arquitectura de Software**  
 _Proyecto de Trabajo Fin de Máster (TFM) — Máster en Desarrollo con Inteligencia Artificial_  
-**Autor:** Jesús Jiménez Vaquero ([@txus2202](https://github.com/txus2202))
+**Autor:** ([@txus2202](https://github.com/txus2202)) · 📊 [**Presentación TFM (PPT / Google Slides)**](https://docs.google.com/presentation/d/1Wo7JZleObsKSw60qN9GiwBV-6uCQFvEL_ImX-HyFsfw/edit?usp=sharing)
 
 </div>
 
@@ -156,15 +157,15 @@ flowchart TD
 
 El operador humano mantiene la gobernanza total del proceso deliberativo en cada punto de control, tanto desde la interfaz gráfica reactiva como mediante comandos de voz contextuales en tiempo real:
 
-| Acción HITL | Payload de Control | Disparadores de Voz (Vosk) | Impacto en la Deliberación |
-| :--- | :--- | :--- | :--- |
-| **✓ Aceptar** | `decision: "approve"` | _"aceptar"_, _"aprobar"_, _"adelante"_, _"conforme"_, _"de acuerdo"_ | Valida la fase actual y continúa hacia la siguiente etapa de la topología. |
-| **✏ Refinar** | `decision: "refine"` | _"refinar"_, _"corregir"_, _"cambiar"_, _"modificar"_, _"ajustar"_ | Reabre la fase actual incorporando feedback en lenguaje natural; activa el micrófono automáticamente. |
-| **🔀 Desviar** | `decision: "divert"` | _"desviar"_, _"bifurcar"_, _"derivar"_, _"delegar"_ | Omite las fases intermedias y delega el turno directamente a uno o varios especialistas seleccionados. |
-| **📦 Consolidar** | `decision: "consolidate"` | _"consolidar"_, _"consolida"_, _"resumir"_, _"resumen"_ | Concluye el debate de forma anticipada y ordena a Atenea redactar y consolidar el dictamen final con la información acumulada hasta ese punto. |
-| **🛑 Finalizar** | `decision: "finish"` | _"finalizar"_, _"terminar"_, _"detener"_, _"parar"_, _"concluir"_, _"fin"_ | Detiene y da por finalizado el debate de inmediato en seco, **sin realizar consolidación** ni generar dictamen final. |
-| **🔄 Reintentar** | `decision: "retry"` | _"reintentar"_, _"reintenta"_, _"repetir"_, _"repite"_ | Reejecuta la fase actual para los agentes seleccionados sin avanzar en la topología. |
-| **✗ Rechazar** | `decision: "reject"` | _"rechazar"_, _"denegar"_, _"cancela"_, _"cancelar"_, _"descartar"_ | Descarta la propuesta actual y fuerza una re-ejecución con alternativas diferentes. |
+| Acción HITL       | Payload de Control        | Disparadores de Voz (Vosk)                                                 | Impacto en la Deliberación                                                                                                                     |
+| :---------------- | :------------------------ | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| **✓ Aceptar**     | `decision: "approve"`     | _"aceptar"_, _"aprobar"_, _"adelante"_, _"conforme"_, _"de acuerdo"_       | Valida la fase actual y continúa hacia la siguiente etapa de la topología.                                                                     |
+| **✏ Refinar**     | `decision: "refine"`      | _"refinar"_, _"corregir"_, _"cambiar"_, _"modificar"_, _"ajustar"_         | Reabre la fase actual incorporando feedback en lenguaje natural; activa el micrófono automáticamente.                                          |
+| **🔀 Desviar**    | `decision: "divert"`      | _"desviar"_, _"bifurcar"_, _"derivar"_, _"delegar"_                        | Omite las fases intermedias y delega el turno directamente a uno o varios especialistas seleccionados.                                         |
+| **📦 Consolidar** | `decision: "consolidate"` | _"consolidar"_, _"consolida"_, _"resumir"_, _"resumen"_                    | Concluye el debate de forma anticipada y ordena a Atenea redactar y consolidar el dictamen final con la información acumulada hasta ese punto. |
+| **🛑 Finalizar**  | `decision: "finish"`      | _"finalizar"_, _"terminar"_, _"detener"_, _"parar"_, _"concluir"_, _"fin"_ | Detiene y da por finalizado el debate de inmediato en seco, **sin realizar consolidación** ni generar dictamen final.                          |
+| **🔄 Reintentar** | `decision: "retry"`       | _"reintentar"_, _"reintenta"_, _"repetir"_, _"repite"_                     | Reejecuta la fase actual para los agentes seleccionados sin avanzar en la topología.                                                           |
+| **✗ Rechazar**    | `decision: "reject"`      | _"rechazar"_, _"denegar"_, _"cancela"_, _"cancelar"_, _"descartar"_        | Descarta la propuesta actual y fuerza una re-ejecución con alternativas diferentes.                                                            |
 
 - **Interrupción Inmediata de Voz (Barge-In)**: Cualquier interacción (clic o comando) detiene instantáneamente la síntesis de voz en reproducción (`stopTts()`).
 - **Comando Universal de Silencio**: Disponible en todo momento diciendo _"silencio"_, _"silenciar"_, _"calla"_ o _"cállate"_.
@@ -213,16 +214,16 @@ A diferencia de los asistentes conversacionales estándar que devuelven bloques 
 
 El sistema combina tecnologías modernas de alto rendimiento priorizando tipado estricto, ejecución asíncrona no bloqueante y soberanía de datos en local:
 
-| Capa Arquitectónica | Tecnologías y Librerías Clave | Rol en el Sistema |
-| :--- | :--- | :--- |
-| **Backend & Core** | Python 3.12+ (compatible hasta 3.14), FastAPI, Uvicorn, Pydantic v2, `uv` | API REST asíncrona, canales WebSocket full-duplex, validación estricta de esquemas y gestión determinista de dependencias (`uv.lock`). |
-| **IA & Multi-LLM** | Motor _Supervisor Pattern_ propio (`asyncio`), `google-genai` (Gemini / Vertex AI), `openai`, `anthropic`, Ollama / OpenAI-compatible, Google Imagen | Orquestación dialéctica paralela sin acoplamiento a frameworks pesados, abstracción multi-proveedor en caliente y generación visual. |
-| **Memoria Vectorial & RAG** | ChromaDB (embebido o servidor), `sentence-transformers` (`all-MiniLM-L6-v2`), PyMuPDF, BeautifulSoup4, Obsidian Vault | Embeddings locales en CPU (coste cero de API), búsqueda semántica filtrada por metadatos e ingesta multimodal (Markdown, PDF, Web). |
-| **Audio Multimodal Local** | `faster-whisper` (STT), `kokoro-onnx` (TTS neural), `vosk` (_Wake-Word_) | Transcripción de voz, síntesis neural de baja latencia y escucha continua de comandos HITL 100% en local. |
+| Capa Arquitectónica          | Tecnologías y Librerías Clave                                                                                                                                         | Rol en el Sistema                                                                                                                                                         |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Backend & Core**           | Python 3.12+ (compatible hasta 3.14), FastAPI, Uvicorn, Pydantic v2, `uv`                                                                                             | API REST asíncrona, canales WebSocket full-duplex, validación estricta de esquemas y gestión determinista de dependencias (`uv.lock`).                                    |
+| **IA & Multi-LLM**           | Motor _Supervisor Pattern_ propio (`asyncio`), `google-genai` (Gemini / Vertex AI), `openai`, `anthropic`, Ollama / OpenAI-compatible, Google Imagen                  | Orquestación dialéctica paralela sin acoplamiento a frameworks pesados, abstracción multi-proveedor en caliente y generación visual.                                      |
+| **Memoria Vectorial & RAG**  | ChromaDB (embebido o servidor), `sentence-transformers` (`all-MiniLM-L6-v2`), PyMuPDF, BeautifulSoup4, Obsidian Vault                                                 | Embeddings locales en CPU (coste cero de API), búsqueda semántica filtrada por metadatos e ingesta multimodal (Markdown, PDF, Web).                                       |
+| **Audio Multimodal Local**   | `faster-whisper` (STT), `kokoro-onnx` (TTS neural), `vosk` (_Wake-Word_)                                                                                              | Transcripción de voz, síntesis neural de baja latencia y escucha continua de comandos HITL 100% en local.                                                                 |
 | **Frontend & Visualización** | Vue 3.5 (Composition API), TypeScript, Vite 8, PWA (`manifest.webmanifest` + Service Worker), Pinia 4, Vue Router 5, Tailwind CSS 4, Mermaid 12, PptxGenJS, DOMPurify | SPA/PWA instalable multi-plataforma con _App Shell_ offline, gestión centralizada de estado, diagramas SVG interactivos, exportación nativa a `.pptx` y sanitización XSS. |
-| **Persistencia & Seguridad** | SQLite (modo WAL) / PostgreSQL, `argon2-cffi` (Argon2id), `PyJWT` (`HMAC-SHA256`), Telegram Bot API | Almacenamiento relacional multi-tenant aislado por `user_id`, sesiones seguras en cookies `HttpOnly` y alertas de auditoría en tiempo real. |
-| **Observabilidad & DevOps** | Langfuse v3 (ClickHouse, MinIO, Redis, Postgres), Prometheus (`prometheus-client`), Netdata, Docker Compose, GitHub Actions | Trazabilidad completa de árboles de debate/costes LLM, telemetría operacional OpenMetrics, despliegue aislado por perfiles y CI/CD. |
-| **Calidad & Testing** | Pytest (`pytest-asyncio`), Vitest, Playwright, Ruff, Mypy, Oxlint, ESLint | Arnés hermético de 1.143 pruebas automatizadas (unitarias, integración y E2E multi-dispositivo) y análisis estático estricto. |
+| **Persistencia & Seguridad** | SQLite (modo WAL) / PostgreSQL, `argon2-cffi` (Argon2id), `PyJWT` (`HMAC-SHA256`), Telegram Bot API                                                                   | Almacenamiento relacional multi-tenant aislado por `user_id`, sesiones seguras en cookies `HttpOnly` y alertas de auditoría en tiempo real.                               |
+| **Observabilidad & DevOps**  | Langfuse v3 (ClickHouse, MinIO, Redis, Postgres), Prometheus (`prometheus-client`), Netdata, Docker Compose, GitHub Actions                                           | Trazabilidad completa de árboles de debate/costes LLM, telemetría operacional OpenMetrics, despliegue aislado por perfiles y CI/CD.                                       |
+| **Calidad & Testing**        | Pytest (`pytest-asyncio`), Vitest, Playwright, Ruff, Mypy, Oxlint, ESLint                                                                                             | Arnés hermético de 1.143 pruebas automatizadas (unitarias, integración y E2E multi-dispositivo) y análisis estático estricto.                                             |
 
 ---
 
@@ -322,17 +323,17 @@ El sistema implementa una arquitectura dual de observabilidad desacoplada para g
 
 ### Catálogo de Métricas Clave
 
-| Métrica | Tipo | Etiquetas (Labels) | Propósito y Valor Operacional |
-| :--- | :--- | :--- | :--- |
-| `http_requests_total` | Counter | `method`, `handler`, `status` | Volumen de peticiones y códigos de estado HTTP (2xx, 4xx, 5xx). |
-| `http_request_duration_seconds` | Histogram | `handler`, `method` | Latencias percentiles (p50, p90, p99) de endpoints REST. |
-| `atenea_websocket_active_connections` | Gauge | `channel` (`debate`, `voice`) | Conexiones WebSocket concurrentes abiertas (previene fugas de sockets). |
-| `atenea_stt_transcription_seconds` | Histogram | `model` | Tiempo de transcripción de Faster-Whisper en CPU (Intel N100). |
-| `atenea_tts_synthesis_seconds` | Histogram | `voice` | Tiempo de síntesis de voz con Kokoro-ONNX. |
-| `atenea_wake_word_detections_total` | Counter | `model` | Activaciones de la palabra clave por voz (Vosk). |
-| `atenea_rag_query_duration_seconds` | Histogram | `collection` | Latencia de búsqueda vectorial por similitud en ChromaDB. |
-| `atenea_learning_notes_saved_total` | Counter | `status` (`success`, `error`) | Notas consolidadas persistidas en el Obsidian Vault. |
-| `atenea_auth_failed_logins_total` | Counter | `reason` | Detección temprana de intentos fallidos de autenticación y fuerza bruta. |
+| Métrica                               | Tipo      | Etiquetas (Labels)            | Propósito y Valor Operacional                                            |
+| :------------------------------------ | :-------- | :---------------------------- | :----------------------------------------------------------------------- |
+| `http_requests_total`                 | Counter   | `method`, `handler`, `status` | Volumen de peticiones y códigos de estado HTTP (2xx, 4xx, 5xx).          |
+| `http_request_duration_seconds`       | Histogram | `handler`, `method`           | Latencias percentiles (p50, p90, p99) de endpoints REST.                 |
+| `atenea_websocket_active_connections` | Gauge     | `channel` (`debate`, `voice`) | Conexiones WebSocket concurrentes abiertas (previene fugas de sockets).  |
+| `atenea_stt_transcription_seconds`    | Histogram | `model`                       | Tiempo de transcripción de Faster-Whisper en CPU (Intel N100).           |
+| `atenea_tts_synthesis_seconds`        | Histogram | `voice`                       | Tiempo de síntesis de voz con Kokoro-ONNX.                               |
+| `atenea_wake_word_detections_total`   | Counter   | `model`                       | Activaciones de la palabra clave por voz (Vosk).                         |
+| `atenea_rag_query_duration_seconds`   | Histogram | `collection`                  | Latencia de búsqueda vectorial por similitud en ChromaDB.                |
+| `atenea_learning_notes_saved_total`   | Counter   | `status` (`success`, `error`) | Notas consolidadas persistidas en el Obsidian Vault.                     |
+| `atenea_auth_failed_logins_total`     | Counter   | `reason`                      | Detección temprana de intentos fallidos de autenticación y fuerza bruta. |
 
 ---
 
@@ -417,11 +418,13 @@ Crea e instala automáticamente `.venv` (si `uv` está disponible) y `node_modul
 #### Opción C: Ejecución Manual en Dos Terminales
 
 1. **Terminal 1 — Backend (FastAPI):**
+
    ```bash
    cd backend
    uv sync --frozen --extra dev
    uv run --no-sync uvicorn src.presentation.api.app:app --reload --host 0.0.0.0 --port 8000
    ```
+
    _(Opcional: para pre-indexar la documentación inicial del Obsidian Vault antes del primer debate, ejecuta desde `backend/`: `uv run --no-sync python ../scripts/ingest_vault.py`)_.
 
 2. **Terminal 2 — Frontend (Vue 3 / Vite):**
@@ -471,6 +474,7 @@ npm run type-check && npm run lint
 
 Este proyecto ha sido desarrollado como **Trabajo Fin de Máster (TFM)** en el **Máster en Desarrollo con Inteligencia Artificial**.
 
-- **Autor:** Jesús Jiménez Vaquero ([@txus2202](https://github.com/txus2202))
+- **Autor:** ([@txus2202](https://github.com/txus2202))
 - **Repositorio:** [https://github.com/txus2202/ai-agent-assistant](https://github.com/txus2202/ai-agent-assistant)
+- **Presentación TFM (PPT / Google Slides):** [Acceder a la presentación](https://docs.google.com/presentation/d/1Wo7JZleObsKSw60qN9GiwBV-6uCQFvEL_ImX-HyFsfw/edit?usp=sharing)
 - **Licencia:** Propietaria / Todos los derechos reservados — _Uso exclusivo para Evaluación Académica (TFM)_. Consulta el archivo [LICENSE](LICENSE) para más detalles.

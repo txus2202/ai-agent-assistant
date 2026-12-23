@@ -194,7 +194,7 @@ kernels==0.19.3
     # via transformers
 kokoro-onnx==0.4.7
     # via ai-agent-assistant-backend
-kubernetes==37.0.2
+kubernetes==37.0.3
     # via chromadb
 langfuse==2.60.10
     # via ai-agent-assistant-backend

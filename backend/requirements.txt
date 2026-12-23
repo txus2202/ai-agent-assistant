@@ -271,7 +271,7 @@ orjson==3.13.0
     # via chromadb
 overrides==7.7.0
     # via chromadb
-packaging==24.2
+packaging==26.4
     # via
     #   build
     #   huggingface-hub

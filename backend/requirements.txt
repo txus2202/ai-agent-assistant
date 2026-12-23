@@ -109,7 +109,7 @@ filelock==4.6.1
     #   ai-agent-assistant-backend
     #   huggingface-hub
     #   torch
-flatbuffers==25.12.19
+flatbuffers==26.12.11
     # via onnxruntime
 frozenlist==1.8.0
     # via
